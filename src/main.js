@@ -269,19 +269,8 @@ const flightAlt = (m) => 0.004 + Math.max(0, m) / 13000 * 0.018;
 let flightsFetchedAt = 0;
 
 async function loadFlights() {
-  let j;
-  try {
-    j = await getJSON(DEMO ? 'demo/flights.json' : '/api/flights', 35000);
-    if (DEMO) j.time = Date.now() / 1000;
-  } catch {
-    // Alternativa: pedirlo directamente desde el navegador.
-    const raw = await getJSON('https://opensky-network.org/api/states/all', 35000);
-    j = {
-      time: raw.time,
-      f: (raw.states || []).filter((s) => !s[8] && s[5] != null && s[6] != null)
-        .map((s) => [s[0], (s[1] || '').trim(), s[2], s[6], s[5], s[13] ?? s[7] ?? 0, s[9] || 0, s[10] || 0, s[11] || 0]),
-    };
-  }
+  const j = await getJSON(DEMO ? 'demo/flights.json' : '/api/flights', 65000);
+  if (DEMO) j.time = Date.now() / 1000;
   const f = j.f || [];
   const selIcao = state.sel?.type === 'flight' ? state.sel.id : null;
   F.n = f.length;
@@ -295,6 +284,8 @@ async function loadFlights() {
   F.vel = Float32Array.from(f, (r) => r[6]);
   F.hdg = Float32Array.from(f, (r) => r[7]);
   F.vr = Float32Array.from(f, (r) => r[8]);
+  F.type = f.map((r) => r[9] || '');
+  F.reg = f.map((r) => r[10] || '');
   flights.resize(F.n);
   // Dirección de cada avión (para orientar el icono).
   const a = [0, 0, 0];
@@ -340,7 +331,7 @@ function flightCard(i) {
   const airline = AIRLINES[cs.slice(0, 3)];
   return {
     kind: 'Vuelo', color: 'var(--flight)', title: cs,
-    sub: [airline, `Matrícula de ${countryEs(F.country[i])}`].filter(Boolean).join(' · '),
+    sub: [airline, F.country[i] && `Matrícula de ${countryEs(F.country[i])}`].filter(Boolean).join(' · ') || 'Aerolínea sin identificar',
     stats: () => {
       const n = flightNow(i);
       const v = F.vr[i];
@@ -349,12 +340,12 @@ function flightCard(i) {
         ['Velocidad', `${nf.format(Math.round(F.vel[i] * 3.6))} km/h`],
         ['Rumbo', `${Math.round(F.hdg[i])}° ${compass(F.hdg[i])}`],
         ['Vertical', Math.abs(v) < 1 ? 'Nivelado' : v > 0 ? `Sube ${nf.format(Math.round(v))} m/s` : `Baja ${nf.format(Math.round(-v))} m/s`],
-        ['Latitud', fmtLat(n.lat)],
-        ['Longitud', fmtLng(n.lng)],
+        ['Modelo', F.type?.[i] || '—'],
+        ['Matrícula', F.reg?.[i] || '—'],
       ];
     },
     follow: true,
-    link: { href: `https://globe.adsbexchange.com/?icao=${encodeURIComponent(F.icao[i])}`, text: 'Ver en ADS-B Exchange' },
+    link: { href: `https://adsb.lol/?icao=${encodeURIComponent(F.icao[i])}`, text: 'Ver en adsb.lol' },
     note: 'La posición se estima entre actualizaciones a partir de la velocidad y el rumbo.',
     where: () => { const n = flightNow(i); return { lat: n.lat, lng: n.lng, h: flightAlt(n.alt) }; },
   };
