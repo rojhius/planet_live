@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Planeta en vivo</title>
+  <meta name="claude:search" content="Globo terráqueo 3D interactivo que muestra aviones en vuelo, terremotos recientes, la Estación Espacial Internacional, Tiangong y satélites Starlink, con día y noche reales. Se puede girar el planeta, pulsar cualquier objeto para ver su ficha y seguirlo con la cámara. Estética de sala de control nocturna, similar a un rastreador de vuelos o un visor de satélites." />
+  <meta name="description" content="Un globo terráqueo 3D con los aviones que vuelan ahora mismo, los terremotos de las últimas 24 horas, los incendios activos, las alertas de desastres, las nubes del día, la Estación Espacial Internacional y la constelación Starlink, todo con datos reales en directo." />
+  <meta name="theme-color" content="#03050b" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="globe" aria-label="Globo terráqueo interactivo"></div>
+
+  <header class="brand">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="2.2" />
+      <ellipse cx="20" cy="20" rx="19" ry="7" fill="none" stroke="var(--sat)" stroke-width="1.6" transform="rotate(-24 20 20)" />
+      <circle cx="35.4" cy="13.6" r="2.4" fill="var(--sat)" />
+    </svg>
+    <div>
+      <h1>Planeta en vivo</h1>
+      <p class="live"><span class="pulse" aria-hidden="true"></span>En directo · <time id="clock">--:--:--</time></p>
+    </div>
+  </header>
+
+  <nav class="layers" id="layers" aria-label="Capas">
+    <button class="layer on" data-layer="flights" aria-pressed="true">
+      <span class="sw" style="--c: var(--flight)"></span>
+      <span class="nm">Vuelos<small>aviones en el aire</small></span>
+      <span class="ct" id="ct-flights">…</span>
+    </button>
+    <button class="layer on" data-layer="quakes" aria-pressed="true">
+      <span class="sw" style="--c: var(--quake)"></span>
+      <span class="nm">Terremotos<small>últimas 24 horas</small></span>
+      <span class="ct" id="ct-quakes">…</span>
+    </button>
+    <button class="layer on" data-layer="fires" aria-pressed="true">
+      <span class="sw" style="--c: var(--fire)"></span>
+      <span class="nm">Incendios<small>focos activos hoy</small></span>
+      <span class="ct" id="ct-fires">…</span>
+    </button>
+    <button class="layer on" data-layer="alerts" aria-pressed="true">
+      <span class="sw" style="--c: var(--alert)"></span>
+      <span class="nm">Alertas<small>desastres en curso</small></span>
+      <span class="ct" id="ct-alerts">…</span>
+    </button>
+    <button class="layer on" data-layer="iss" aria-pressed="true">
+      <span class="sw" style="--c: var(--sat)"></span>
+      <span class="nm">Estaciones espaciales<small>ISS y Tiangong</small></span>
+      <span class="ct" id="ct-iss">…</span>
+    </button>
+    <button class="layer" data-layer="starlink" aria-pressed="false">
+      <span class="sw" style="--c: var(--starlink)"></span>
+      <span class="nm">Starlink<small>satélites en órbita</small></span>
+      <span class="ct" id="ct-starlink">—</span>
+    </button>
+    <button class="layer on" data-layer="clouds" aria-pressed="true">
+      <span class="sw" style="--c: #ffffff"></span>
+      <span class="nm">Nubes del día<small>foto real por satélite</small></span>
+      <span class="ct" id="ct-clouds"></span>
+    </button>
+    <button class="layer on" data-layer="night" aria-pressed="true">
+      <span class="sw" style="--c: var(--sun)"></span>
+      <span class="nm">Día y noche<small>luz del sol ahora</small></span>
+      <span class="ct" id="ct-night"></span>
+    </button>
+  </nav>
+
+  <form class="search" id="search" role="search" autocomplete="off">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
+    <label class="sr" for="search-input">Busca tu ciudad</label>
+    <input id="search-input" type="search" placeholder="¿Qué pasa sobre tu cabeza? Escribe tu ciudad" enterkeyhint="search" />
+    <button type="button" class="locate" id="btn-locate" title="Usar mi ubicación" aria-label="Usar mi ubicación">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /><circle cx="12" cy="12" r="7.5" /></svg>
+    </button>
+    <ul class="suggest" id="suggest" role="listbox" hidden></ul>
+  </form>
+
+  <section class="feed" id="feed" aria-labelledby="feed-title">
+    <button class="feed-head" id="feed-toggle" aria-expanded="true">
+      <h2 id="feed-title">Terremotos más fuertes hoy</h2>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
+    </button>
+    <ol id="quake-list"><li class="empty">Cargando datos sísmicos…</li></ol>
+  </section>
+
+  <article class="card" id="card" hidden aria-live="polite">
+    <button class="close" id="card-close" aria-label="Cerrar ficha">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+    <div id="card-body"></div>
+  </article>
+
+  <aside class="card local" id="local" hidden aria-live="polite">
+    <button class="close" id="local-close" aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+    <div id="local-body"></div>
+  </aside>
+
+  <section class="headline" id="headline" hidden aria-live="polite">
+    <p class="kicker" id="hl-kicker"></p>
+    <h2 id="hl-title"></h2>
+    <p class="hl-sub" id="hl-sub"></p>
+    <div class="hl-bar"><span id="hl-progress"></span></div>
+    <div class="hl-actions">
+      <button class="btn" id="hl-next">Siguiente</button>
+      <button class="btn" id="hl-stop">Salir del piloto automático</button>
+    </div>
+  </section>
+
+  <div class="tools">
+    <button id="btn-auto" class="tool" aria-pressed="false" title="Piloto automático: recorre lo que está pasando">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" /></svg>
+      <span>Piloto automático</span>
+    </button>
+    <button id="btn-rotate" class="tool on" aria-pressed="true" title="Girar el planeta">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4" /></svg>
+      <span>Girar</span>
+    </button>
+    <button id="btn-home" class="tool" title="Volver a la vista inicial">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16" /></svg>
+      <span>Vista general</span>
+    </button>
+  </div>
+
+  <div class="tip" id="tip" hidden></div>
+
+  <footer class="credits">
+    Datos: <a href="https://opensky-network.org" target="_blank" rel="noopener">OpenSky Network</a> ·
+    <a href="https://earthquake.usgs.gov" target="_blank" rel="noopener">USGS</a> ·
+    <a href="https://firms.modaps.eosdis.nasa.gov" target="_blank" rel="noopener">NASA FIRMS</a> ·
+    <a href="https://www.gdacs.org" target="_blank" rel="noopener">GDACS</a> ·
+    <a href="https://celestrak.org" target="_blank" rel="noopener">CelesTrak</a> · Imágenes: NASA
+  </footer>
+
+  <div class="loader" id="loader">
+    <div class="loader-in">
+      <div class="orbit" aria-hidden="true"><span></span></div>
+      <p>Conectando con el planeta…</p>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
