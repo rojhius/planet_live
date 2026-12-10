@@ -39,6 +39,6 @@ export default async function handler(req, res) {
     res.status(200).json({ updated: Date.now(), fires });
   } catch (e) {
     res.setHeader('Cache-Control', 'no-store');
-    res.status(502).json({ error: String(e?.message || e) });
+    res.status(502).json({ error: String(e?.message || e), cause: String(e?.cause?.code || e?.cause?.message || '') });
   }
 }

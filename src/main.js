@@ -5,6 +5,7 @@ import { R, toXYZ, subsolar, advance, parseTLE } from './geo.js';
 import { AIRLINES, countryEs, placeEs } from './names.js';
 import { searchCities, distKm, describePlace, cityList } from './cities.js';
 import { predictPasses, sunElevation } from './passes.js';
+import { fetchAlerts } from '../lib/gdacs.js';
 import './style.css';
 
 /* ---------- utilidades ---------- */
@@ -514,8 +515,16 @@ world
 
 async function loadStations() {
   let txt;
-  try { txt = await getText(DEMO ? 'demo/stations.txt' : '/api/tle?group=stations'); }
-  catch { txt = await getText('https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=tle'); }
+  if (DEMO) txt = await getText('demo/stations.txt');
+  else {
+    try {
+      // Órbitas de la ISS (25544) y Tiangong (48274) desde un servicio público con CORS.
+      const tl = await Promise.all([25544, 48274].map((id) => getJSON(`https://tle.ivanstanojevic.me/api/tle/${id}`, 15000)));
+      txt = tl.map((t, k) => `${k ? 'CSS (TIANHE)' : 'ISS (ZARYA)'}\n${t.line1}\n${t.line2}`).join('\n');
+    } catch {
+      txt = await getText('/api/tle?group=stations');
+    }
+  }
   const tles = parseTLE(txt);
   for (const s of STATIONS) {
     const t = tles.find((x) => s.match.test(x.name));
@@ -658,8 +667,13 @@ function renderHtml() {
   ]);
 }
 async function loadAlerts() {
-  const j = await getJSON(DEMO ? 'demo/alerts.json' : '/api/alerts', 35000);
-  alerts = (j.alerts || []).map((a) => ({ ...a, kind: 'alert', alt: 0.004 }))
+  let list;
+  if (DEMO) list = (await getJSON('demo/alerts.json')).alerts;
+  else {
+    try { list = (await getJSON('/api/alerts', 35000)).alerts; }
+    catch { list = await fetchAlerts(fetch, 25000); } // alternativa: directamente desde el navegador
+  }
+  alerts = (list || []).map((a) => ({ ...a, kind: 'alert', alt: 0.004 }))
     .sort((a, b) => (LEVEL_RANK[b.level] || 0) - (LEVEL_RANK[a.level] || 0));
   renderHtml();
   setCount('alerts', nf.format(alerts.length));

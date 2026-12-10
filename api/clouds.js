@@ -22,6 +22,6 @@ export default async function handler(req, res) {
     res.status(200).send(buf);
   } catch (e) {
     res.setHeader('Cache-Control', 'no-store');
-    res.status(502).json({ error: String(e?.message || e) });
+    res.status(502).json({ error: String(e?.message || e), cause: String(e?.cause?.code || e?.cause?.message || '') });
   }
 }
