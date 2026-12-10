@@ -131,6 +131,7 @@ world.globeTileEngineMaxLevel(18);
 function setTileMode(on) {
   if (on === tileMode) return;
   tileMode = on;
+  if (on) controls.autoRotate = false;
   world.globeTileEngineUrl(on ? esriTile : null);
   document.body.classList.toggle('zoomed', on);
   // Recolocar lo que depende de la escala de alturas.
@@ -1043,7 +1044,7 @@ function stopAuto() {
   $('#headline').hidden = true;
   $('#btn-auto').setAttribute('aria-pressed', 'false');
   lastInput = performance.now();
-  if (state.rotate) controls.autoRotate = true;
+  controls.autoRotate = canAutoRotate();
 }
 $('#btn-auto').addEventListener('click', () => (state.auto ? stopAuto() : startAuto()));
 $('#hl-stop').addEventListener('click', stopAuto);
@@ -1270,14 +1271,15 @@ $('#feed-toggle').addEventListener('click', () => {
 if (isMobile()) { $('#feed').classList.add('closed'); $('#feed-toggle').setAttribute('aria-expanded', 'false'); }
 
 let resumeTimer = 0;
+const canAutoRotate = () => state.rotate && !state.follow && !state.auto && !tileMode && !place;
 function stopRotate() {
   controls.autoRotate = false;
   clearTimeout(resumeTimer);
-  if (state.rotate) resumeTimer = setTimeout(() => { if (state.rotate && !state.follow) controls.autoRotate = true; }, 30000);
+  if (state.rotate) resumeTimer = setTimeout(() => { if (canAutoRotate()) controls.autoRotate = true; }, 30000);
 }
 $('#btn-rotate').addEventListener('click', () => {
   state.rotate = !state.rotate;
-  controls.autoRotate = state.rotate && !state.follow;
+  controls.autoRotate = canAutoRotate();
   const b = $('#btn-rotate');
   b.classList.toggle('on', state.rotate);
   b.setAttribute('aria-pressed', String(state.rotate));
@@ -1285,7 +1287,7 @@ $('#btn-rotate').addEventListener('click', () => {
 $('#btn-home').addEventListener('click', () => {
   setFollow(false);
   world.pointOfView(HOME(), 1400);
-  if (state.rotate) setTimeout(() => (controls.autoRotate = true), 1500);
+  setTimeout(() => (controls.autoRotate = canAutoRotate()), 1600);
 });
 
 const clockEl = $('#clock');
@@ -1309,7 +1311,7 @@ function frame(t) {
     if (card && !$('#card').hidden) $('#card-stats').innerHTML = statsHTML(card.stats());
     if (place && Math.floor(t / 1000) % 2 === 0) renderNear();
     // Piloto automático al cabo de un minuto sin tocar nada.
-    if (!state.auto && !card && !place && !document.hidden && t - lastInput > 60000 && (F.n || quakes.length)) startAuto();
+    if (!state.auto && !card && !place && !tileMode && !document.hidden && t - lastInput > 60000 && (F.n || quakes.length)) startAuto();
   }
   autoTick(t);
   const markAt = card && !$('#card').hidden ? card.where() : state.auto && scene ? (scene.follow ? scene.follow() : scene.mark) : null;
