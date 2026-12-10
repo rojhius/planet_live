@@ -8,7 +8,7 @@ export default async function handler(req, res) {
   try {
     const { tiles, ok, ms, stats, f } = await fetchFlights();
     if (!ok) throw new Error('ninguna zona respondió');
-    res.setHeader('Cache-Control', 'public, s-maxage=150, stale-while-revalidate=1800');
+    res.setHeader('Cache-Control', 'public, s-maxage=240, stale-while-revalidate=3600');
     res.status(200).json({ time: Math.floor(Date.now() / 1000), tiles, ok, ms, stats, f });
   } catch (e) {
     res.setHeader('Cache-Control', 'no-store');
