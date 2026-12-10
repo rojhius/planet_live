@@ -1311,7 +1311,7 @@ function frame(t) {
     if (card && !$('#card').hidden) $('#card-stats').innerHTML = statsHTML(card.stats());
     if (place && Math.floor(t / 1000) % 2 === 0) renderNear();
     // Piloto automático al cabo de un minuto sin tocar nada.
-    if (!state.auto && !card && !place && !tileMode && !document.hidden && t - lastInput > 60000 && (F.n || quakes.length)) startAuto();
+    if (!state.auto && !splashOpen && !card && !place && !tileMode && !document.hidden && t - lastInput > 60000 && (F.n || quakes.length)) startAuto();
   }
   autoTick(t);
   const markAt = card && !$('#card').hidden ? card.where() : state.auto && scene ? (scene.follow ? scene.follow() : scene.mark) : null;
@@ -1347,8 +1347,29 @@ syncPointUniforms();
 updateSun();
 tickClock();
 for (const l of ['flights', 'quakes', 'iss', 'fires', 'alerts', 'clouds']) ensure(l);
-const hideLoader = () => $('#loader').classList.add('done');
-Promise.race([texturesReady, new Promise((r) => setTimeout(r, 8000))]).then(() => setTimeout(hideLoader, 250));
+// Portada: 5 segundos mientras se cargan los datos; después, cualquier tecla (o un toque) para entrar.
+const splash = $('#splash');
+let splashOpen = true;
+let splashReady = false;
+setTimeout(() => {
+  splashReady = true;
+  splash.classList.add('ready');
+  $('#splash-hint').textContent = matchMedia('(pointer: coarse)').matches ? 'Toca la pantalla para entrar' : 'Pulsa cualquier tecla para entrar';
+}, 5000);
+function enterApp() {
+  if (!splashOpen || !splashReady) return;
+  splashOpen = false;
+  splash.classList.add('out');
+  lastInput = performance.now();
+  setTimeout(() => splash.remove(), 800);
+}
+addEventListener('keydown', (e) => {
+  if (!splashOpen) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  enterApp();
+}, { capture: true });
+splash.addEventListener('pointerdown', enterApp);
 requestAnimationFrame(frame);
 
 // Para pruebas: acceso a la escena desde la consola.

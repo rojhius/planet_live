@@ -1,4 +1,4 @@
-# Planeta en vivo
+# Planet live
 
 Globo terráqueo 3D con datos reales en directo:
 
