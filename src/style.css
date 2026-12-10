@@ -305,3 +305,8 @@ body.auto .layers, body.auto .feed, body.auto .search, body.auto .local { transi
   body.demo .search { top: calc(max(10px, env(safe-area-inset-top)) + 84px); }
   body.demo .feed { top: calc(max(10px, env(safe-area-inset-top)) + 138px); }
 }
+
+.credits .esri { display: none; }
+body.zoomed .credits .esri { display: inline; }
+@media (max-width: 720px) { body.zoomed .credits { display: block; bottom: 92px; font-size: 11px; } body.zoomed .credits > a, body.zoomed .credits { color: rgba(255,255,255,.8); } }
+.local .actions { margin: 12px 0 0; }

@@ -62,7 +62,7 @@ const camera = world.camera();
 const controls = world.controls();
 controls.autoRotate = true;
 controls.autoRotateSpeed = 0.28;
-controls.minDistance = R * 1.08;
+controls.minDistance = R * 1.0012;
 
 const sunDir = new THREE.Vector3(1, 0, 0);
 const globeMat = new THREE.ShaderMaterial({
@@ -122,6 +122,22 @@ function updateSun() {
   const c = world.getCoords(s.lat, s.lng, 0);
   sunDir.set(c.x, c.y, c.z).normalize();
 }
+
+/* ---------- zoom hasta la ciudad: imagen de satélite detallada al acercarse ---------- */
+let tileMode = false;
+const TILE_ALT = 0.3;
+const esriTile = (x, y, l) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${l}/${y}/${x}`;
+world.globeTileEngineMaxLevel(18);
+function setTileMode(on) {
+  if (on === tileMode) return;
+  tileMode = on;
+  world.globeTileEngineUrl(on ? esriTile : null);
+  document.body.classList.toggle('zoomed', on);
+  // Recolocar lo que depende de la escala de alturas.
+  placeFires();
+  if (place) drawRing(place.lat, place.lng, NEAR_KM);
+}
+world.onZoom((pov) => setTileMode(pov.altitude < TILE_ALT));
 
 /* ---------- capa de puntos propia (miles de objetos, actualizables al vuelo) ---------- */
 function canvasTex(draw) {
@@ -265,16 +281,36 @@ addEventListener('resize', () => {
 /* ---------- VUELOS ---------- */
 const flights = makePoints({ color: '#ffcb52', size: 3.9, tex: planeTex, oriented: true });
 const F = { n: 0, t0: 0, icao: [], cs: [], country: [], lat: null, lng: null, alt: null, vel: null, hdg: null, vr: null };
-const flightAlt = (m) => 0.004 + Math.max(0, m) / 13000 * 0.018;
+// De lejos la altura de los aviones se exagera para que se vean; de cerca, altura real.
+const flightAlt = (m) => (tileMode ? Math.max(0, m) / 6371000 : 0.004 + (Math.max(0, m) / 13000) * 0.018);
 let flightsFetchedAt = 0;
 
+const FLIGHT_PARTS = 5;
 async function loadFlights() {
-  const j = await getJSON(DEMO ? 'demo/flights.json' : '/api/flights', 65000);
-  if (DEMO) j.time = Date.now() / 1000;
-  const f = j.f || [];
+  if (DEMO) {
+    const j = await getJSON('demo/flights.json');
+    return setFlights(j.f || [], Date.now());
+  }
+  // Varias partes en paralelo; los aviones aparecen a medida que llega cada una.
+  const got = new Map();
+  let any = false;
+  await Promise.allSettled(Array.from({ length: FLIGHT_PARTS }, async (_, k) => {
+    const j = await getJSON(`/api/flights?part=${k}&parts=${FLIGHT_PARTS}`, 70000);
+    for (const r of j.f || []) {
+      // Avanza cada parte hasta el momento actual para poder mezclarlas.
+      const dt = Math.max(0, Date.now() / 1000 - j.time);
+      const [la, lo] = advance(r[3], r[4], r[7], r[6] * Math.min(dt, 1200));
+      got.set(r[0], [...r.slice(0, 3), la, lo, ...r.slice(5)]);
+    }
+    any = true;
+    setFlights([...got.values()], Date.now());
+  }));
+  if (!any) throw new Error('sin vuelos');
+}
+function setFlights(f, t0) {
   const selIcao = state.sel?.type === 'flight' ? state.sel.id : null;
   F.n = f.length;
-  F.t0 = (j.time || Date.now() / 1000) * 1000;
+  F.t0 = t0;
   F.icao = f.map((r) => r[0]);
   F.cs = f.map((r) => r[1]);
   F.country = f.map((r) => r[2]);
@@ -612,16 +648,18 @@ async function loadFires() {
   const j = await getJSON(DEMO ? 'demo/fires.json' : '/api/fires', 45000);
   fireData = j.fires || [];
   fires.resize(fireData.length);
-  let total = 0;
-  fireData.forEach(([lat, lng, n, frp], i) => {
-    toXYZ(lat, lng, 0.0025, fires.pos, i * 3);
+  placeFires();
+  fires.obj.visible = state.layers.fires;
+  setCount('fires', nf.format(fireData.reduce((t, f) => t + f[2], 0)));
+}
+function placeFires() {
+  if (!fireData.length) return;
+  fireData.forEach(([lat, lng, , frp], i) => {
+    toXYZ(lat, lng, tileMode ? 0.00003 : 0.0025, fires.pos, i * 3);
     fires.sz[i] = 0.55 + Math.min(1.6, Math.log10(frp + 1) * 0.45);
-    total += n;
   });
   fires.touch();
   fires.obj.geometry.attributes.sz.needsUpdate = true;
-  fires.obj.visible = state.layers.fires;
-  setCount('fires', nf.format(total));
 }
 function fireCard(i) {
   const [lat, lng, n, frp] = fireData[i];
@@ -636,7 +674,7 @@ function fireCard(i) {
     ],
     note: 'Datos de los satélites MODIS de la NASA en las últimas 24 horas. Puede tratarse de incendios forestales, quemas agrícolas o industria.',
     link: { href: 'https://firms.modaps.eosdis.nasa.gov/map/', text: 'Mapa de la NASA' },
-    where: () => ({ lat, lng, h: 0.003 }),
+    where: () => ({ lat, lng, h: tileMode ? 0.00003 : 0.003 }),
   };
 }
 
@@ -712,7 +750,7 @@ function drawRing(lat, lng, km) {
   const arr = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     const [la, lo] = advance(lat, lng, (i / n) * 360, km * 1000);
-    toXYZ(la, lo, 0.003, arr, i * 3);
+    toXYZ(la, lo, tileMode ? 0.00002 : 0.003, arr, i * 3);
   }
   placeRing.geometry.setAttribute('position', new THREE.BufferAttribute(arr, 3));
   placeRing.geometry.computeBoundingSphere();
@@ -773,6 +811,7 @@ function renderLocal() {
     <h3>${esc(place.name)}</h3>
     <p class="sub">${esc(place.country || describePlace(lat, lng))}</p>
     <p class="sky">${esc(skyText(lat, lng))}</p>
+    <div class="actions"><button class="btn primary" id="btn-dive">Ver la ciudad desde arriba</button></div>
     <h4>Cuándo verás pasar la Estación Espacial</h4>
     ${passHTML}
     <div id="near-wrap"></div>
@@ -804,6 +843,11 @@ function clearPlace() {
 }
 $('#local-close').addEventListener('click', clearPlace);
 $('#local').addEventListener('click', (e) => {
+  if (e.target.closest('#btn-dive') && place) {
+    stopRotate();
+    world.pointOfView({ lat: place.lat, lng: place.lng, altitude: 0.004 }, 3500);
+    return;
+  }
   const b = e.target.closest('[data-icao]');
   if (b) select({ type: 'flight', id: b.dataset.icao }, true);
 });
