@@ -9,6 +9,11 @@
   <meta name="theme-color" content="#03050b" />
   <link rel="icon" href="/favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Planet live" />
   <link rel="preload" as="image" href="/brand/portada.jpg" />
   <meta property="og:title" content="Planet live" />
   <meta property="og:description" content="La Tierra en directo: vuelos, terremotos, incendios, la Estación Espacial y mucho más, en un globo 3D." />
@@ -122,6 +127,10 @@
     <button id="btn-rotate" class="tool on" aria-pressed="true" title="Girar el planeta">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4" /></svg>
       <span>Girar</span>
+    </button>
+    <button id="btn-full" class="tool" title="Pantalla completa" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fs-in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /><path class="fs-out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
+      <span>Pantalla completa</span>
     </button>
     <button id="btn-home" class="tool" title="Volver a la vista inicial">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16" /></svg>

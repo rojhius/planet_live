@@ -1,0 +1,15 @@
+{
+  "name": "Planet live",
+  "short_name": "Planet live",
+  "description": "La Tierra en directo: vuelos, terremotos, incendios y la Estación Espacial en un globo 3D.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#03050b",
+  "icons": [
+    { "src": "/brand/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

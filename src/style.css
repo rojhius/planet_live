@@ -335,3 +335,7 @@ body.zoomed .credits .esri { display: inline; }
   .splash-globe { width: min(88vw, 52vh); height: auto; -webkit-mask-image: radial-gradient(closest-side, #000 82%, transparent 100%); mask-image: radial-gradient(closest-side, #000 82%, transparent 100%); animation: splashZoom 9s ease-out both; }
   .splash-word { width: min(78vw, 420px); height: auto; }
 }
+
+.tool .fs-out { display: none; }
+.tool[aria-pressed='true'] .fs-in { display: none; }
+.tool[aria-pressed='true'] .fs-out { display: inline; }

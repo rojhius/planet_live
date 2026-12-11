@@ -1356,8 +1356,31 @@ setTimeout(() => {
   splash.classList.add('ready');
   $('#splash-hint').textContent = matchMedia('(pointer: coarse)').matches ? 'Toca la pantalla para entrar' : 'Pulsa cualquier tecla para entrar';
 }, 5000);
+// Pantalla completa: el navegador solo la permite tras un gesto del usuario, así que se pide al entrar.
+const canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function goFull() {
+  if (!canFull || isFull()) return;
+  const el = document.documentElement;
+  try { (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' })?.catch?.(() => {}); } catch { /* el navegador no lo permite */ }
+}
+function exitFull() {
+  try { (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => {}); } catch { /* nada */ }
+}
+const fullBtn = $('#btn-full');
+fullBtn.hidden = !canFull;
+fullBtn.addEventListener('click', () => (isFull() ? exitFull() : goFull()));
+const syncFull = () => {
+  fullBtn.setAttribute('aria-pressed', String(isFull()));
+  fullBtn.querySelector('span').textContent = isFull() ? 'Salir de pantalla completa' : 'Pantalla completa';
+  fullBtn.title = fullBtn.querySelector('span').textContent;
+};
+document.addEventListener('fullscreenchange', syncFull);
+document.addEventListener('webkitfullscreenchange', syncFull);
+
 function enterApp() {
   if (!splashOpen || !splashReady) return;
+  goFull();
   splashOpen = false;
   splash.classList.add('out');
   lastInput = performance.now();
