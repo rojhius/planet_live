@@ -1,0 +1,9 @@
+Cartografía vectorial: Natural Earth / world-atlas, escala 1:110m. https://www.naturalearthdata.com/about/terms-of-use/
+Relieve sombreado: NASA Blue Marble Next Generation / Reto Stöckli, textura de enero. https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/
+Landsat/Lago Mead: NASA Earth Observatory / Lauren Dauphin. https://science.nasa.gov/missions/landsat/mapping-reservoirs-for-better-water-management/
+Día y noche: aproximación solar a partir de las ecuaciones publicadas por NOAA GML.
+Órbita: elementos públicos de la ISS de CelesTrak; cálculo con satellite.js 5.0.0 (MIT, licencia en assets/vendor/LICENSE.md).
+Zonas civiles: tz-lookup; licencia CC0 en assets/vendor/timezone/LICENSE.
+Milton: NOAA/NHC Best Track, tabla 1; pronóstico archivado n.º 14.
+Expedición Lago Mead: NASA Earth Observatory / Lauren Dauphin; datos Landsat de USGS. Toma de 2021 de https://science.nasa.gov/earth/earth-observatory/lake-mead-keeps-dropping-150111/. Tomas anotadas de 2000 y 2022 de https://science.nasa.gov/missions/landsat/mapping-reservoirs-for-better-water-management/.
+Reto satelital: Delta del Lena (NASA Earth Observatory / USGS EROS, 27-07-2000), Taranaki (NASA Earth Observatory / USGS, junio de 2023), Jakobshavn (NASA / USGS, 04-09-2022). Las fichas originales se enlazan al revelar cada paisaje.

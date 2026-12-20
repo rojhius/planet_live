@@ -339,3 +339,7 @@ body.zoomed .credits .esri { display: inline; }
 .tool .fs-out { display: none; }
 .tool[aria-pressed='true'] .fs-in { display: none; }
 .tool[aria-pressed='true'] .fs-out { display: inline; }
+
+.observatory-link { color: var(--sat); text-decoration: none; }
+.observatory-link:focus-visible { outline: 2px solid var(--sat); outline-offset: 3px; }
+@media (max-width: 720px) { .observatory-link { justify-content: center; padding: 0; } }
